@@ -1,4 +1,4 @@
-<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://furnxzbrummymsdjqdpu.supabase.co; script-src 'sha256-wEX0Co5gyEnJaShDJJ87lRGwiNZgXfOKxKU/VU4zRTE='; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>Odento · Consumo</title><style>:root{color-scheme:dark;--bg:#070d15;--panel:#121d29;--border:#27405a;--muted:#9fb3c8;--accent:#57e0bd}
+<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://furnxzbrummymsdjqdpu.supabase.co; script-src 'sha256-ncUH8UYxUb/3dSoFUz+VAt1MWyHoSk0YcMpY5PiVGao='; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>Odento · Consumo</title><style>:root{color-scheme:dark;--bg:#070d15;--panel:#121d29;--border:#27405a;--muted:#9fb3c8;--accent:#57e0bd}
 *{box-sizing:border-box}
 body{margin:0;color:#eaf1fb;font:14px/1.5 system-ui,'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums;background:radial-gradient(1100px 520px at 85% -10%,#0f3a3a66,transparent 60%),radial-gradient(900px 520px at -10% 110%,#14224466,transparent 55%),var(--bg);min-height:100vh}
 body::before{content:"";position:fixed;inset:0;background-image:linear-gradient(#ffffff05 1px,transparent 1px),linear-gradient(90deg,#ffffff05 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(80% 70% at 50% 30%,#000,transparent);mask-image:radial-gradient(80% 70% at 50% 30%,#000,transparent);pointer-events:none}
@@ -27,6 +27,11 @@ label{display:grid;gap:5px;font-size:12px}
 .metric::after{content:"";position:absolute;width:150px;height:150px;right:-55px;top:-65px;background:radial-gradient(#57e0bd22,transparent 70%);pointer-events:none}
 .metric:hover{transform:perspective(900px) rotateX(2deg) rotateY(-1.5deg) translateY(-3px);box-shadow:0 26px 48px -24px #000e,0 0 26px -8px #57e0bd40;z-index:2}
 .big{font-size:clamp(22px,2.4vw,34px);font-weight:800;margin:10px 0;text-shadow:0 0 22px #57e0bd33;overflow-wrap:anywhere}
+.daily-key{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:#c5d9e6;font-variant-numeric:tabular-nums}
+.daily-key strong{width:100%;color:#e3f8f4}
+.daily-key span{overflow-wrap:anywhere}
+.day-hit{cursor:crosshair;fill:transparent;outline:none}
+.day-hit.selected,.day-hit:focus{fill:#ffffff10;stroke:#c9fff177}
 .chart{background:linear-gradient(135deg,#0f2233,#0d2b33)}
 .line{display:flex;justify-content:space-between;gap:10px;margin:16px 0 9px}
 .bar{height:13px;background:#0b1522;border-radius:4px;box-shadow:inset 0 2px 5px #000b}
@@ -86,9 +91,71 @@ function table(headers,rows){return '<div class="scroll"><table><thead><tr>'+hea
 let page=0;
 const colors=['#57e0bd','#7299ff','#f6b75c','#d48af4'];
 const color=k=>colors[Object.keys(names).indexOf(k)]||'#a2b4c7';
-function trend(rs){const m=new Map(groups(rs,'usage_day'));const dates=[];for(let t=Date.parse(data.range[0]);t<=Date.parse(data.range[1]);t+=86400000)dates.push(new Date(t).toISOString().slice(0,10));const max=Math.max(1,...Array.from(m.values(),v=>v.cost_nano))*1.12;const x0=46,x1=664,yT=30,yB=192,D=36,S=1.06,cx=(x0+x1)/2;const X=i=>x0+i*(x1-x0)/Math.max(1,dates.length-1);const pts=dates.map((d,i)=>m.has(d)?[X(i),yB-(yB-yT)*m.get(d).cost_nano/max,d,i]:null);let lines='',run=[];function flush(){if(run.length){let path=run.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');lines+=`<path class="area" d="${path} L${run.at(-1)[0].toFixed(1)} ${yB} L${run[0][0].toFixed(1)} ${yB} Z" fill="url(#area)"/><path d="${path}" transform="translate(0,6)" stroke="#0a3c31" stroke-width="4" fill="none" opacity=".85"/><path class="draw" pathLength="1" d="${path}" fill="none" stroke="url(#stroke)" stroke-width="3.5" stroke-linecap="round" filter="url(#glow)"/>`;run=[]}}for(const p of pts){if(p)run.push(p);else flush()}flush();let floor=`<polygon points="${x0},${yB} ${x1},${yB} ${cx+(x1-cx)*S},${yB+D} ${cx+(x0-cx)*S},${yB+D}" fill="url(#floor)"/>`;for(let k=1;k<=3;k++){const t=k/3,y=yB+D*t,a=cx+(x0-cx)*(1+(S-1)*t),b=cx+(x1-cx)*(1+(S-1)*t);floor+=`<path d="M${a.toFixed(1)} ${y}H${b.toFixed(1)}" stroke="#2b4860" stroke-width="1" opacity="${(.55-.12*k).toFixed(2)}"/>`}for(let i=0;i<dates.length;i+=Math.max(1,Math.ceil(dates.length/16))){const fx=cx+(X(i)-cx)*S;floor+=`<path d="M${X(i).toFixed(1)} ${yB}L${fx.toFixed(1)} ${yB+D}" stroke="#2b4860" stroke-width="1" opacity=".35"/>`}const halo=dates.length<=90;const dots=pts.filter(Boolean).map(p=>`<g class="pt" style="animation-delay:${(.55+Math.min(p[3]*.05,1.2)).toFixed(2)}s">${halo?`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="8" fill="#57e0bd22"/>`:''}<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="#c9fff1" stroke="#57e0bd"><title>${p[2]} · ${usd(m.get(p[2]).cost_nano)}</title></circle></g>`).join('');const grid=[yT,84,138,yB].map(y=>`<path d="M${x0} ${y}H${x1}" stroke="#36505c" stroke-dasharray="4 5"/><text x="4" y="${y+4}" fill="#9fb3c8" font-size="10">${(max*(yB-y)/(yB-yT)/1e9).toFixed(2)}</text>`).join('');const xl=dates.map((d,i)=>i===0||i===dates.length-1||i%Math.ceil(dates.length/6)===0?`<text x="${X(i).toFixed(1)}" y="${yB+D+16}" text-anchor="middle" fill="#9fb3c8" font-size="11">${d.slice(5)}</text>`:'').join('');return `<svg viewBox="0 0 700 252" role="img" aria-label="Evolución diaria del costo"><defs><linearGradient id="stroke" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#57e0bd"/><stop offset="1" stop-color="#7299ff"/></linearGradient><linearGradient id="area" x2="0" y2="1"><stop stop-color="#57e0bd" stop-opacity=".5"/><stop offset="1" stop-color="#57e0bd" stop-opacity="0"/></linearGradient><linearGradient id="floor" x2="0" y2="1"><stop stop-color="#1c3850" stop-opacity=".8"/><stop offset="1" stop-color="#1c3850" stop-opacity="0"/></linearGradient><filter id="glow"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#57e0bd" flood-opacity=".5"/></filter></defs>${floor}${grid}${lines}${dots}${xl}</svg>`}
-function donut(ag,a){let offset=0;const arcs=ag.map(([k,v])=>{const f=a.cost_nano?100*v.cost_nano/a.cost_nano:0;const s=`<circle cx="100" cy="100" r="72" pathLength="100" fill="none" stroke="${color(k)}" stroke-width="27" stroke-dasharray="${f} ${100-f}" stroke-dashoffset="${-offset}"/>`;offset+=f;return s}).join('');return `<div class="split"><div class="ring"><div class="coin"><svg viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">${arcs}</g></svg></div><div class="center"><b>${usd(a.cost_nano)}</b><small>USD registrados</small></div></div><div class="keys">${ag.map(([k,v])=>`<div class="line"><span><i class="dot" style="background:${color(k)};color:${color(k)}"></i> ${esc(names[k]||k)}</span><b>${a.cost_nano?(100*v.cost_nano/a.cost_nano).toFixed(1):0}%</b></div>`).join('')}</div></div>`}
-function paint(){if(!data)return;const rs=filtered(),a=sum(rs),ag=groups(rs,'agent_id').sort((x,y)=>y[1].cost_nano-x[1].cost_nano),storage=100*data.storage_bytes/data.storage_limit_bytes;const metric=(l,v,s)=>`<section class="metric"><small>${l}</small><div class="big">${v}</div><small>${s}</small></section>`;const cards='<div class="grid">'+metric('Costo registrado',usd(a.cost_nano),'USD · no equivale a factura')+metric('Solicitudes',n(a.requests),'Inferencias registradas')+metric('Tokens totales',n(a.total_tokens),'Incluye caché')+metric('Lecturas de caché',n(a.cache_read_tokens),'Tokens')+'</div>';const detail=`<section><h2>Consumo por agente</h2>${table(['Agente','Solicitudes','Entrada','Salida','Caché lectura','Caché escritura','Total tokens','Costo'],ag.map(([k,v])=>[names[k]||k,...fields.map(f=>f==='cost_nano'?usd(v[f]):n(v[f]))]))}</section>`;const extra=`<div class="grid plots"><section><h2>Franjas tarifarias</h2>${bars(groups(rs,'band'),a.cost_nano)}<h2 style="margin-top:24px">Proveedores y modelos</h2>${bars(groups(rs,'provider'),a.cost_nano)}${bars(groups(rs,'model'),a.cost_nano)}</section><section><h2>Presupuesto de almacenamiento</h2><div class="big">${storage.toFixed(1)}%</div><div class="bar"><i style="width:${Math.min(100,storage)}%"></i></div><p>${(data.storage_bytes/1048576).toFixed(2)} / ${(data.storage_limit_bytes/1048576).toFixed(2)} MiB · Global</p></section></div>`;const audit=`<section><h2>Estado de conciliación</h2>${table(['Jornada','Estado','Conciliada en ART'],data.days.map(d=>[d.usage_day,d.state==='closed'?'Cerrada':d.state==='open'?'Abierta · provisional':d.state,time(d.reconciled_at)]))}<p>Sin referencia de facturación del proveedor en la RPC. No se calcula diferencia contra DeepSeek.</p></section>`;$('content').innerHTML=`<p class="warn">${esc(data.range.join(' — '))} · ${data.days.filter(d=>d.state==='open').length} jornadas abiertas. Fechas sin registros no equivalen a cero.</p>`+(rs.length?(page===0?cards+`<div class="grid plots"><section class="chart"><h2>Evolución diaria · USD</h2>${trend(rs)}</section><section><h2>Distribución por agente</h2>${donut(ag,a)}</section></div>`+detail+extra:page===1?cards+detail+extra:audit):'<section>Sin registros para los filtros seleccionados.</section>'+(page===2?audit:''));$('csv').disabled=!rs.length;}
+function trend(rs){
+  const agents=[...new Set(rs.map(r=>r.agent_id))].sort();
+  const days=new Map();
+  for(const r of rs){
+    const day=days.get(r.usage_day) || {total:0,parts:new Map()};
+    const cost=Number(r.cost_nano);
+    day.total+=cost;
+    day.parts.set(r.agent_id,(day.parts.get(r.agent_id)||0)+cost);
+    days.set(r.usage_day,day);
+  }
+  const dates=[];
+  for(let t=Date.parse(data.range[0]);t<=Date.parse(data.range[1]);t+=86400000)
+    dates.push(new Date(t).toISOString().slice(0,10));
+  const max=Math.max(1,...Array.from(days.values(),d=>d.total))*1.12;
+  const x0=46,x1=664,yT=30,yB=192,D=36,S=1.06,cx=(x0+x1)/2;
+  const step=(x1-x0)/dates.length, width=Math.min(44,step*.74);
+  const X=i=>x0+(i+.5)*step, Y=v=>yB-(yB-yT)*v/max;
+  let floor=`<polygon points="${x0},${yB} ${x1},${yB} ${cx+(x1-cx)*S},${yB+D} ${cx+(x0-cx)*S},${yB+D}" fill="url(#floor)"/>`;for(let k=1;k<=3;k++){const t=k/3,y=yB+D*t,a=cx+(x0-cx)*(1+(S-1)*t),b=cx+(x1-cx)*(1+(S-1)*t);floor+=`<path d="M${a.toFixed(1)} ${y}H${b.toFixed(1)}" stroke="#2b4860" stroke-width="1" opacity="${(.55-.12*k).toFixed(2)}"/>`}for(let i=0;i<dates.length;i+=Math.max(1,Math.ceil(dates.length/16))){const fx=cx+(X(i)-cx)*S;floor+=`<path d="M${X(i).toFixed(1)} ${yB}L${fx.toFixed(1)} ${yB+D}" stroke="#2b4860" stroke-width="1" opacity=".35"/>`}
+  let bars='',dots='',hits='',xl='',path='',connected=false;
+  const tick=Math.ceil(dates.length/6);
+  const latest=[...dates].reverse().find(d=>days.has(d));
+  dates.forEach((date,i)=>{
+    const x=X(i),day=days.get(date);
+    if(i===0 || i===dates.length-1 || (i%tick===0 && (dates.length-1-i)*step>45))
+      xl+='<text x="'+x+'" y="244" text-anchor="middle" fill="#b4c8d8" font-size="12">'+date.slice(5)+'</text>';
+    const label=date.split('-').reverse().join('/');
+    if(!day){
+      connected=false;
+      hits+='<rect class="day-hit" x="'+(x-step/2)+'" y="30" width="'+step+'" height="162" data-day="'+label+' · Sin registros"></rect>';
+      return;
+    }
+    let base=0;
+    const info=[label+' · '+usd(day.total)];
+    for(const id of agents){
+      const cost=day.parts.get(id)||0, top=base+cost;
+      if(cost>0) bars+='<rect x="'+(x-width/2)+'" y="'+Y(top)+'" width="'+width+'" height="'+(Y(base)-Y(top))+'" fill="'+color(id)+'" opacity=".78"/>';
+      base=top;
+      const pct=day.total?(100*cost/day.total).toLocaleString('es-AR',{maximumFractionDigits:1})+'%':'—';
+      info.push((names[id]||id)+' · '+usd(cost)+' · '+pct);
+    }
+    path+=(connected?'L':'M')+x+' '+Y(day.total)+' ';
+    connected=true;
+    dots+='<circle class="pt" cx="'+x+'" cy="'+Y(day.total)+'" r="'+Math.min(3.5,step*.32)+'" fill="#ecfffa" stroke="#57e0bd"/>';
+    hits+='<rect class="day-hit'+(date===latest?' selected':'')+'" tabindex="0" role="img" aria-label="'+esc(info.join(', '))+'" data-day="'+esc(info[0])+'" data-parts="'+esc(JSON.stringify(info.slice(1)))+'" x="'+(x-step/2)+'" y="30" width="'+step+'" height="162"/>';
+  });
+  const grid=[yT,84,138,yB].map(y=>'<path d="M46 '+y+'H664" stroke="#36505c" stroke-dasharray="4 5"/><text x="4" y="'+(y+4)+'" fill="#afc4d6" font-size="11">'+(max*(yB-y)/(yB-yT)/1e9).toFixed(2)+'</text>').join('');
+  const line='<path class="draw" pathLength="1" d="'+path+'" fill="none" stroke="#a0ffe7" stroke-width="2.6" stroke-linejoin="round" filter="url(#glow)"/>';
+  const key=agents.map(id=>'<span><i class="dot" style="background:'+color(id)+';color:'+color(id)+'"></i> <span></span></span>').join('');
+  return '<svg viewBox="0 0 700 252" role="group" aria-label="Costo diario por agente y total en USD"><defs><linearGradient id="stroke" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#57e0bd"/><stop offset="1" stop-color="#7299ff"/></linearGradient><linearGradient id="floor" x2="0" y2="1"><stop stop-color="#1c3850" stop-opacity=".8"/><stop offset="1" stop-color="#1c3850" stop-opacity="0"/></linearGradient><filter id="glow" filterUnits="userSpaceOnUse" x="0" y="0" width="700" height="230"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#57e0bd" flood-opacity=".5"/></filter></defs>'+floor+grid+bars+line+dots+xl+hits+'</svg><div class="daily-key"><strong></strong>'+key+'</div>';
+}
+function showDay(hit){
+  if(!hit || !hit.classList.contains('day-hit'))return;
+  const chart=hit.closest('.chart');
+  chart.querySelector('.selected')?.classList.remove('selected');
+  hit.classList.add('selected');
+  chart.querySelector('.daily-key strong').textContent=hit.dataset.day;
+  const parts=JSON.parse(hit.dataset.parts||'[]');
+  chart.querySelectorAll('.daily-key > span').forEach((el,i)=>{
+    el.hidden=!parts.length;
+    el.lastElementChild.textContent=parts[i]||'';
+  });
+}
+for(const event of ['pointerover','pointerdown','focusin'])
+  $('content').addEventListener(event,e=>showDay(e.target));
+function paint(){if(!data)return;const rs=filtered(),a=sum(rs),ag=groups(rs,'agent_id').sort((x,y)=>y[1].cost_nano-x[1].cost_nano),storage=100*data.storage_bytes/data.storage_limit_bytes;const metric=(l,v,s)=>`<section class="metric"><small>${l}</small><div class="big">${v}</div><small>${s}</small></section>`;const cards='<div class="grid">'+metric('Costo registrado',usd(a.cost_nano),'USD · no equivale a factura')+metric('Solicitudes',n(a.requests),'Inferencias registradas')+metric('Tokens totales',n(a.total_tokens),'Incluye caché')+metric('Lecturas de caché',n(a.cache_read_tokens),'Tokens')+'</div>';const detail=`<section><h2>Consumo por agente</h2>${table(['Agente','Solicitudes','Entrada','Salida','Caché lectura','Caché escritura','Total tokens','Costo'],ag.map(([k,v])=>[names[k]||k,...fields.map(f=>f==='cost_nano'?usd(v[f]):n(v[f]))]))}</section>`;const extra=`<div class="grid plots"><section><h2>Franjas tarifarias</h2>${bars(groups(rs,'band'),a.cost_nano)}<h2 style="margin-top:24px">Proveedores y modelos</h2>${bars(groups(rs,'provider'),a.cost_nano)}${bars(groups(rs,'model'),a.cost_nano)}</section><section><h2>Presupuesto de almacenamiento</h2><div class="big">${storage.toFixed(1)}%</div><div class="bar"><i style="width:${Math.min(100,storage)}%"></i></div><p>${(data.storage_bytes/1048576).toFixed(2)} / ${(data.storage_limit_bytes/1048576).toFixed(2)} MiB · Global</p></section></div>`;const audit=`<section><h2>Estado de conciliación</h2>${table(['Jornada','Estado','Conciliada en ART'],data.days.map(d=>[d.usage_day,d.state==='closed'?'Cerrada':d.state==='open'?'Abierta · provisional':d.state,time(d.reconciled_at)]))}<p>Sin referencia de facturación del proveedor en la RPC. No se calcula diferencia contra DeepSeek.</p></section>`;$('content').innerHTML=`<p class="warn">${esc(data.range.join(' — '))} · ${data.days.filter(d=>d.state==='open').length} jornadas abiertas. Fechas sin registros no equivalen a cero.</p>`+(rs.length?(page===0?cards+`<div class="grid plots"><section class="chart"><h2>Evolución diaria · USD</h2>${trend(rs)}</section><section><h2>Distribución por agente</h2>${donut(ag,a)}</section></div>`+detail+extra:page===1?cards+detail+extra:audit):'<section>Sin registros para los filtros seleccionados.</section>'+(page===2?audit:''));showDay(document.querySelector('.day-hit.selected'));$('csv').disabled=!rs.length;}
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{page=Number(b.dataset.page);document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x===b));paint()});
 document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{const t=today(),d=Number(b.dataset.period);$('to').value=d===-1?new Date(Date.parse(t)-86400000).toISOString().slice(0,10):t;$('from').value=d===0?t.slice(0,8)+'01':new Date(Date.parse($('to').value)-Math.max(0,d-1)*86400000).toISOString().slice(0,10);load()});
 $('refresh').onclick=load;for(const id of ['from','to'])$(id).onchange=load;for(const id of ['agent','model','band'])$(id).onchange=paint;
